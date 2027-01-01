@@ -228,6 +228,8 @@ export function buildProfileStats(activities, streakStartDate) {
       longestAverageWeekday: null,
       longestAverageWeekdayDistanceKm: 0,
       totalElapsedSeconds: 0,
+      totalSteps: null,
+      cadenceRunCount: 0,
       monthlyPace: []
     };
   }
@@ -288,9 +290,16 @@ export function buildProfileStats(activities, streakStartDate) {
   );
   const monthStats = new Map();
   const weekdayStats = new Map();
+  let totalSteps = 0;
+  let cadenceRunCount = 0;
   for (const activity of streakActivities) {
     const month = activity.start_date_local?.slice(0, 7);
     const date = activity.start_date_local?.slice(0, 10);
+    if (Number.isFinite(activity.average_cadence) && activity.average_cadence > 0 &&
+        Number.isFinite(activity.moving_time) && activity.moving_time > 0) {
+      totalSteps += activity.average_cadence * activity.moving_time / 60;
+      cadenceRunCount += 1;
+    }
     if (date && Number.isFinite(activity.distance) && activity.distance > 0) {
       const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
       const existing = weekdayStats.get(weekday) || { distanceKm: 0, runCount: 0 };
@@ -351,6 +360,8 @@ export function buildProfileStats(activities, streakStartDate) {
       (sum, activity) => sum + (Number(activity.elapsed_time) || 0),
       0
     ),
+    totalSteps: cadenceRunCount ? Math.round(totalSteps) : null,
+    cadenceRunCount,
     monthlyPace: [...monthStats]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, values]) => ({

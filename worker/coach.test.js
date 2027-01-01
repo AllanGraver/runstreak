@@ -122,6 +122,7 @@ test("profile stats derive time, distance, elevation, route and travel data", ()
       distance: 1620,
       elapsed_time: 600,
       moving_time: 580,
+      average_cadence: 160,
       total_elevation_gain: 25,
       location_city: "Aarhus",
       location_country: "Denmark",
@@ -132,6 +133,7 @@ test("profile stats derive time, distance, elevation, route and travel data", ()
       distance: 5000,
       elapsed_time: 1800,
       moving_time: 1700,
+      average_cadence: 170,
       total_elevation_gain: 75,
       location_city: "Aarhus",
       location_country: "Denmark",
@@ -153,4 +155,6 @@ test("profile stats derive time, distance, elevation, route and travel data", ()
   assert.equal(stats.longestAverageWeekday, "Fredag");
   assert.equal(stats.longestAverageWeekdayDistanceKm, 5);
   assert.equal(stats.totalElapsedSeconds, 2400);
+  assert.equal(stats.totalSteps, 6363);
+  assert.equal(stats.cadenceRunCount, 2);
 });

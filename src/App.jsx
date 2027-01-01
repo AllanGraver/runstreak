@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import "./strava.css";
-import { Home, Trophy, Users, User, Flame, Bell, MapPin, Heart, CheckCircle2, CalendarDays, Target, Clock3, Film, Globe2, Moon, Flag, Award, Link2, PartyPopper, RefreshCw } from "lucide-react";
+import { Home, Trophy, Users, User, Flame, Bell, MapPin, CheckCircle2, CalendarDays, Target, Clock3, Film, Globe2, Moon, Flag, Award, Link2, PartyPopper, RefreshCw } from "lucide-react";
 
 const ORANGE="#FC4C02", DAY=86400000;
 const STRAVA_API_URL=import.meta.env.VITE_STRAVA_API_URL?.replace(/\/$/, "");
@@ -16,6 +16,7 @@ const formatKm=value=>`${Number(value||0).toFixed(1).replace(".",",")} km`;
 function formatPace(secondsPerKm){if(!secondsPerKm)return "—";const seconds=Math.round(secondsPerKm);return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")} min/km`;}
 function formatDuration(seconds){if(!seconds)return "—";const minutes=Math.round(seconds/60);const hours=Math.floor(minutes/60);return hours?`${hours} t ${String(minutes%60).padStart(2,"0")} min`:`${minutes} min`;}
 function formatHour(hour){return hour===null||hour===undefined?"—":`${String(hour).padStart(2,"0")}:00`;}
+function formatFootsteps(steps){if(steps===null||steps===undefined)return "—";return steps>=1000000?`${(steps/1000000).toFixed(1).replace(".",",")} mio. skridt`:`${steps.toLocaleString("da-DK")} skridt`;}
 function formatWorkWeeks(seconds){if(!seconds)return "—";const days=seconds/86400;if(days>=7)return `${(days/7).toFixed(1).replace(".",",")} arbejdsuger`;return `${days.toFixed(1).replace(".",",")} døgn`;}
 function getMilestoneCalendarDates(dateISO){const date=new Date(`${dateISO}T00:00:00Z`),endDate=addDays(date,1),endISO=endDate.toISOString().slice(0,10);return {start:dateISO.replace(/-/g,""),end:endISO.replace(/-/g,""),endISO};}
 function getCalendarDetails(x){return {title:`Fejr ${x.title} på din løbestreak`,description:`RunStreak-milepæl: ${x.title}.`};}
@@ -84,7 +85,7 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
  <Fun Icon={Flag} label="Højdemeter i alt" value={profile?`${Math.round(profile.elevationGainMeters).toLocaleString("da-DK")} m`:"—"} note={profile?`${(profile.elevationGainMeters/147).toFixed(1).replace(".",",")} × Himmelbjerget · ${(profile.elevationGainMeters/8848).toFixed(2).replace(".",",")} × Mount Everest`:"Højdemeter ikke registreret"} tone="orange-tone"/>
  </div></Card>
  <Card><h2>Fysiologi & udvikling</h2><div className="fun-grid">
- <Fun Icon={Heart} label="Hvilepuls" value="Ikke tilgængeligt" note="Strava deler ikke din individuelle hvilepuls i denne integration" tone="rose-tone"/>
+ <Fun Icon={Award} label="Samlet antal fodslag" value={formatFootsteps(profile?.totalSteps)} note={profile?.cadenceRunCount?`Estimat ud fra kadence × løbetid · ${profile.cadenceRunCount} løb med kadencedata`:"Ingen kadencedata registreret for løbene i streaken"} tone="rose-tone"/>
  <Fun Icon={Award} label="Tempo over tid" value={monthlyPace.length?formatPace(monthlyPace[monthlyPace.length-1].paceSecondsPerKm):"—"} note={monthlyPace.length?`Seneste måned · ${monthlyPace.length} måned${monthlyPace.length===1?"":"er"} registreret`:"Ingen månedsmålinger"} tone="green-tone"/>
  <Fun Icon={Clock3} label="Total tid i løbesko" value={profileValue(p=>formatWorkWeeks(p.totalElapsedSeconds))} note="Samlet aktivitetstid i streaken" tone="blue-tone"/>
  </div>
