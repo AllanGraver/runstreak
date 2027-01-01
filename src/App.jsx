@@ -99,13 +99,13 @@ export default function App(){
  const milestoneData=useMemo(()=>makeMilestones(streakDays,localData.streakStartDate),[streakDays,localData.streakStartDate]);
  const saveLocalData=updates=>{const next={...localData,...updates};try{localStorage.setItem(STRAVA_DATA_KEY,JSON.stringify(next));setLocalData(next)}catch{setError("Kunne ikke gemme Strava-data lokalt i denne browser.")}};
  const api=(path,options={})=>{const headers=new Headers(options.headers);headers.set("X-Device-ID",deviceId);return fetch(`${STRAVA_API_URL}${path}`,{...options,headers}).then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Strava-forbindelsen fejlede.");return data})};
- const saveSyncResult=data=>saveLocalData({connected:true,lastSync:new Date().toLocaleString("da-DK",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),latestRun:data.latestRun||null,athleteName:data.athleteName||null,streakDays:data.streakDays||0,streakStartDate:data.streakStartDate||null,activityStats:data.activityStats||null});
+ const saveSyncResult=data=>saveLocalData({connected:true,lastSync:new Date().toLocaleString("da-DK",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),latestRun:data.latestRun||null,athleteName:data.athleteName||null,streakDays:data.streakDays||0,streakStartDate:data.streakStartDate||null,activityStats:data.activityStats?{...data.activityStats,profileStats:data.profileStats||null}:null});
  useEffect(()=>{
   const params=new URLSearchParams(window.location.search),authError=params.get("strava_error"),justConnected=params.get("strava")==="connected";
   if(authError)setError(authError);
   if(params.has("strava")||authError){params.delete("strava");params.delete("strava_error");const query=params.toString();window.history.replaceState({},"",`${window.location.pathname}${query?`?${query}`:""}${window.location.hash}`);}
   if(!STRAVA_API_URL){setError("Strava-serveren er ikke konfigureret endnu.");setLoading(false);return;}
-  const initialize=async()=>{try{const status=await api("/api/status");if(status.connected){saveLocalData({connected:true});if(justConnected||!localData.activityStats)saveSyncResult(await api("/api/sync"));}else{saveLocalData({connected:false,activityStats:null});}}catch(reason){setError(reason.message);}finally{setLoading(false);}};
+  const initialize=async()=>{try{const status=await api("/api/status");if(status.connected){saveLocalData({connected:true});if(justConnected||!localData.activityStats?.profileStats)saveSyncResult(await api("/api/sync"));}else{saveLocalData({connected:false,activityStats:null});}}catch(reason){setError(reason.message);}finally{setLoading(false);}};
   initialize();
  },[]);
  const connect=()=>{if(!STRAVA_API_URL){setError("Strava-serveren er ikke konfigureret endnu.");return;}const url=new URL(`${STRAVA_API_URL}/auth/start`);url.searchParams.set("device",deviceId);window.location.assign(url.toString());};
