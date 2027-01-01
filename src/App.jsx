@@ -78,7 +78,6 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
  <Card><h2>De skæve & mentale tal</h2><div className="fun-grid">
  <Fun Icon={Target} label="Korteste / længste" value={profile?`${formatKm(profile.shortestDistanceKm)} / ${formatKm(profile.longestDistanceKm)}`:"—"} note="Korteste nødtur / længste tur" tone="orange-tone"/>
  <Fun Icon={CalendarDays} label="Længste ugedag i snit" value={profile?.longestAverageWeekday||"—"} note={profile?`${formatKm(profile.longestAverageWeekdayDistanceKm)} i gennemsnit`:"Ingen løbedata"} tone="rose-tone"/>
- <Fun Icon={Globe2} label="Ferie- og rejseløb" value={profile?`${profile.travelCities} byer`:"—"} note={profile?`${profile.travelCountries} lande registreret i Strava`:"Ingen lokationsdata registreret"} tone="blue-tone"/>
  </div></Card>
  <Card><h2>Stigning & højdemeter</h2><div className="fun-grid">
  <Fun Icon={Flag} label="Samlet stigning" value={profile?.elevationRunCount?`${Math.round(profile.elevationGainMeters).toLocaleString("da-DK")} m`:"—"} note={profile?.elevationRunCount?`${(profile.elevationGainMeters/147).toFixed(1).replace(".",",")} × Himmelbjerget · ${(profile.elevationGainMeters/8848).toFixed(2).replace(".",",")} × Mount Everest · ${profile.elevationRunCount} løb med højdedata`:"Ingen højdedata registreret"} tone="orange-tone"/>

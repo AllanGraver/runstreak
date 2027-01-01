@@ -115,7 +115,7 @@ test("only Run, TrailRun, and VirtualRun activities qualify", () => {
   assert.equal(isQualifyingRunActivity(null), false);
 });
 
-test("profile stats derive time, distance, elevation and travel data", () => {
+test("profile stats derive time, distance, elevation and cadence data", () => {
   const stats = buildProfileStats([
     {
       start_date_local: "2026-12-31T23:41:30Z",
@@ -124,8 +124,6 @@ test("profile stats derive time, distance, elevation and travel data", () => {
       moving_time: 580,
       average_cadence: 160,
       total_elevation_gain: 25,
-      location_city: "Aarhus",
-      location_country: "Denmark",
     },
     {
       start_date_local: "2027-01-01T05:12:00Z",
@@ -134,8 +132,6 @@ test("profile stats derive time, distance, elevation and travel data", () => {
       moving_time: 1700,
       average_cadence: 170,
       total_elevation_gain: 75,
-      location_city: "Aarhus",
-      location_country: "Denmark",
     }
   ], "2026-12-31");
 
@@ -150,8 +146,6 @@ test("profile stats derive time, distance, elevation and travel data", () => {
   assert.equal(stats.averageElevationGainMeters, 50);
   assert.equal(stats.highestElevationGainMeters, 75);
   assert.equal(stats.elevationRunCount, 2);
-  assert.equal(stats.travelCities, 1);
-  assert.equal(stats.travelCountries, 1);
   assert.equal(stats.longestAverageWeekday, "Fredag");
   assert.equal(stats.longestAverageWeekdayDistanceKm, 5);
   assert.equal(stats.totalElapsedSeconds, 2400);

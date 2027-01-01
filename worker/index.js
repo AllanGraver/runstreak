@@ -225,8 +225,6 @@ export function buildProfileStats(activities, streakStartDate) {
       averageElevationGainMeters: 0,
       highestElevationGainMeters: 0,
       elevationRunCount: 0,
-      travelCities: 0,
-      travelCountries: 0,
       longestAverageWeekday: null,
       longestAverageWeekdayDistanceKm: 0,
       totalElapsedSeconds: 0,
@@ -281,12 +279,6 @@ export function buildProfileStats(activities, streakStartDate) {
     .filter(value => Number.isFinite(value) && value >= 0);
   const elevationGainMeters = elevationValues.reduce((sum, value) => sum + value, 0);
 
-  const cities = new Set(
-    streakActivities.map(activity => activity.location_city).filter(Boolean)
-  );
-  const countries = new Set(
-    streakActivities.map(activity => activity.location_country).filter(Boolean)
-  );
   const monthStats = new Map();
   const weekdayStats = new Map();
   let totalSteps = 0;
@@ -346,8 +338,6 @@ export function buildProfileStats(activities, streakStartDate) {
       : 0,
     highestElevationGainMeters: elevationValues.length ? Math.max(...elevationValues) : 0,
     elevationRunCount: elevationValues.length,
-    travelCities: cities.size,
-    travelCountries: countries.size,
     longestAverageWeekday: longestAverageWeekday
       ? weekdayNames[longestAverageWeekday.weekday]
       : null,
