@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker from "./index.js";
+import worker, { isQualifyingRunActivity } from "./index.js";
 
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
 const endpoint = "https://runstreak.allangraver.workers.dev/api/runhub/coach";
@@ -98,4 +98,19 @@ test("coach endpoint reports missing Workers AI binding", async () => {
 
   assert.equal(response.status, 503);
   assert.equal(calls.length, 0);
+});
+
+test("only Run, TrailRun, and VirtualRun activities qualify", () => {
+  assert.equal(isQualifyingRunActivity({ sport_type: "Run", type: "Run" }), true);
+  assert.equal(isQualifyingRunActivity({ sport_type: "TrailRun", type: "Run" }), true);
+  assert.equal(isQualifyingRunActivity({ sport_type: "VirtualRun", type: "VirtualRun" }), true);
+
+  assert.equal(isQualifyingRunActivity({ sport_type: "Walk", type: "Walk" }), false);
+  assert.equal(isQualifyingRunActivity({ sport_type: "Ride", type: "Ride" }), false);
+  assert.equal(isQualifyingRunActivity({ sport_type: "Hike", type: "Run" }), false);
+  assert.equal(isQualifyingRunActivity({ sport_type: "Workout", type: "Run" }), false);
+
+  assert.equal(isQualifyingRunActivity({ type: "Run" }), true);
+  assert.equal(isQualifyingRunActivity({ type: "Walk" }), false);
+  assert.equal(isQualifyingRunActivity(null), false);
 });

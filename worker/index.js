@@ -189,6 +189,20 @@ function addRunToStats(stats, activity) {
   stats.elapsedTimeSeconds += activity.elapsed_time || 0;
 }
 
+const RUN_ACTIVITY_TYPES = new Set(["Run", "TrailRun", "VirtualRun"]);
+
+export function isQualifyingRunActivity(activity) {
+  if (!activity || typeof activity !== "object") return false;
+
+  // sport_type is Strava's more specific activity field. When present, it must
+  // win over the legacy type field so contradictory metadata cannot count a walk or ride.
+  if (activity.sport_type) {
+    return RUN_ACTIVITY_TYPES.has(activity.sport_type);
+  }
+
+  return RUN_ACTIVITY_TYPES.has(activity.type);
+}
+
 async function getActivityStats(connection) {
   const currentDate = copenhagenDate();
   const today = localDayNumber(currentDate);
@@ -212,15 +226,9 @@ async function getActivityStats(connection) {
     if (!activities.length) break;
 
     for (const activity of activities) {
-      const isRun =
-        activity.sport_type === "Run" ||
-        activity.sport_type === "TrailRun" ||
-        activity.sport_type === "VirtualRun" ||
-        activity.type === "Run" ||
-        activity.type === "TrailRun" ||
-        activity.type === "VirtualRun";
-
-      if (!isRun || !Number.isFinite(activity.distance) || activity.distance < 1600) continue;
+      if (!isQualifyingRunActivity(activity) ||
+          !Number.isFinite(activity.distance) ||
+          activity.distance < 1600) continue;
 
       const date = activity.start_date_local?.slice(0, 10);
       const day = localDayNumber(date);
