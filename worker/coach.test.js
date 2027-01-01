@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker, { isQualifyingRunActivity } from "./index.js";
+import worker, { buildProfileStats, isQualifyingRunActivity } from "./index.js";
 
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
 const endpoint = "https://runstreak.allangraver.workers.dev/api/runhub/coach";
@@ -113,4 +113,42 @@ test("only Run, TrailRun, and VirtualRun activities qualify", () => {
   assert.equal(isQualifyingRunActivity({ type: "Run" }), true);
   assert.equal(isQualifyingRunActivity({ type: "Walk" }), false);
   assert.equal(isQualifyingRunActivity(null), false);
+});
+
+test("profile stats derive time, distance, elevation, route and travel data", () => {
+  const stats = buildProfileStats([
+    {
+      start_date_local: "2026-12-31T23:41:30Z",
+      distance: 1620,
+      elapsed_time: 600,
+      moving_time: 580,
+      total_elevation_gain: 25,
+      location_city: "Aarhus",
+      location_country: "Denmark",
+      map: { summary_polyline: "same-route" }
+    },
+    {
+      start_date_local: "2027-01-01T05:12:00Z",
+      distance: 5000,
+      elapsed_time: 1800,
+      moving_time: 1700,
+      total_elevation_gain: 75,
+      location_city: "Aarhus",
+      location_country: "Denmark",
+      map: { summary_polyline: "same-route" }
+    }
+  ], "2026-12-31");
+
+  assert.equal(stats.latestRescueTime, "23:41");
+  assert.equal(stats.earliestStartTime, "05:12");
+  assert.equal(stats.favoriteHour, 5);
+  assert.equal(stats.morningPercent, 50);
+  assert.equal(stats.afternoonPercent, 50);
+  assert.equal(stats.longestDistanceKm, 5);
+  assert.equal(stats.shortestDistanceKm, 1.62);
+  assert.equal(stats.elevationGainMeters, 100);
+  assert.equal(stats.routeRepeatPercent, 100);
+  assert.equal(stats.travelCities, 1);
+  assert.equal(stats.travelCountries, 1);
+  assert.equal(stats.totalElapsedSeconds, 2400);
 });

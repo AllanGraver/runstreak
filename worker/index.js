@@ -203,6 +203,138 @@ export function isQualifyingRunActivity(activity) {
   return RUN_ACTIVITY_TYPES.has(activity.type);
 }
 
+export function buildProfileStats(activities, streakStartDate) {
+  const startDay = localDayNumber(streakStartDate);
+  const streakActivities = activities.filter(activity => {
+    const day = localDayNumber(activity.start_date_local?.slice(0, 10));
+    return startDay !== null && day !== null && day >= startDay;
+  });
+
+  if (!streakActivities.length) {
+    return {
+      latestRescueTime: null,
+      earliestStartTime: null,
+      favoriteHour: null,
+      favoriteWeekdayHour: null,
+      favoriteWeekendHour: null,
+      morningPercent: 0,
+      afternoonPercent: 0,
+      longestDistanceKm: 0,
+      shortestDistanceKm: 0,
+      elevationGainMeters: 0,
+      routeRepeatPercent: 0,
+      travelCities: 0,
+      travelCountries: 0,
+      totalElapsedSeconds: 0,
+      monthlyPace: []
+    };
+  }
+
+  const timeValues = streakActivities
+    .map(activity => activity.start_date_local?.match(/^.*T(\d{2}):(\d{2})/)?.slice(1))
+    .filter(Boolean)
+    .map(([hours, minutes]) => Number(hours) * 60 + Number(minutes));
+
+  const latestRescueMinutes = timeValues.length ? Math.max(...timeValues) : null;
+  const earliestStartMinutes = timeValues.length ? Math.min(...timeValues) : null;
+  const hourCounts = new Map();
+  const weekdayHourCounts = new Map();
+  const weekendHourCounts = new Map();
+  let morningCount = 0;
+  let afternoonCount = 0;
+
+  for (const activity of streakActivities) {
+    const match = activity.start_date_local?.match(/^.*T(\d{2}):(\d{2})/);
+    if (!match) continue;
+    const hour = Number(match[1]);
+    const date = activity.start_date_local.slice(0, 10);
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    hourCounts.set(hour, (hourCounts.get(hour) || 0) + 1);
+    if (weekday === 0 || weekday === 6) {
+      weekendHourCounts.set(hour, (weekendHourCounts.get(hour) || 0) + 1);
+    } else {
+      weekdayHourCounts.set(hour, (weekdayHourCounts.get(hour) || 0) + 1);
+    }
+    if (hour < 12) morningCount += 1;
+    else afternoonCount += 1;
+  }
+
+  const favoriteHour = hourCounts.size
+    ? [...hourCounts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]
+    : null;
+  const favoriteWeekdayHour = weekdayHourCounts.size
+    ? [...weekdayHourCounts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]
+    : null;
+  const favoriteWeekendHour = weekendHourCounts.size
+    ? [...weekendHourCounts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]
+    : null;
+
+  const distanceValues = streakActivities.map(activity => activity.distance);
+  const routeCounts = new Map();
+  for (const activity of streakActivities) {
+    const polyline = activity.map?.summary_polyline;
+    if (!polyline) continue;
+    routeCounts.set(polyline, (routeCounts.get(polyline) || 0) + 1);
+  }
+  const repeatedRoutes = [...routeCounts.values()].sort((a, b) => b - a)[0] || 0;
+
+  const cities = new Set(
+    streakActivities.map(activity => activity.location_city).filter(Boolean)
+  );
+  const countries = new Set(
+    streakActivities.map(activity => activity.location_country).filter(Boolean)
+  );
+  const monthStats = new Map();
+  for (const activity of streakActivities) {
+    const month = activity.start_date_local?.slice(0, 7);
+    if (!month || !Number.isFinite(activity.distance) || activity.distance <= 0) continue;
+    const pace = activity.moving_time
+      ? activity.moving_time / (activity.distance / 1000)
+      : null;
+    if (!pace) continue;
+    const existing = monthStats.get(month) || { paceSeconds: 0, distanceKm: 0 };
+    existing.paceSeconds += pace * (activity.distance / 1000);
+    existing.distanceKm += activity.distance / 1000;
+    monthStats.set(month, existing);
+  }
+
+  const timedCount = morningCount + afternoonCount;
+  return {
+    latestRescueTime: latestRescueMinutes === null
+      ? null
+      : `${Math.floor(latestRescueMinutes / 60).toString().padStart(2, "0")}:${(latestRescueMinutes % 60).toString().padStart(2, "0")}`,
+    earliestStartTime: earliestStartMinutes === null
+      ? null
+      : `${Math.floor(earliestStartMinutes / 60).toString().padStart(2, "0")}:${(earliestStartMinutes % 60).toString().padStart(2, "0")}`,
+    favoriteHour,
+    favoriteWeekdayHour,
+    favoriteWeekendHour,
+    morningPercent: timedCount ? Math.round(morningCount / timedCount * 100) : 0,
+    afternoonPercent: timedCount ? Math.round(afternoonCount / timedCount * 100) : 0,
+    longestDistanceKm: distanceValues.length ? Math.max(...distanceValues) / 1000 : 0,
+    shortestDistanceKm: distanceValues.length ? Math.min(...distanceValues) / 1000 : 0,
+    elevationGainMeters: streakActivities.reduce(
+      (sum, activity) => sum + (Number(activity.total_elevation_gain) || 0),
+      0
+    ),
+    routeRepeatPercent: repeatedRoutes
+      ? Math.round(repeatedRoutes / streakActivities.length * 100)
+      : 0,
+    travelCities: cities.size,
+    travelCountries: countries.size,
+    totalElapsedSeconds: streakActivities.reduce(
+      (sum, activity) => sum + (Number(activity.elapsed_time) || 0),
+      0
+    ),
+    monthlyPace: [...monthStats]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, values]) => ({
+        month,
+        paceSecondsPerKm: values.distanceKm ? values.paceSeconds / values.distanceKm : 0
+      }))
+  };
+}
+
 async function getActivityStats(connection) {
   const currentDate = copenhagenDate();
   const today = localDayNumber(currentDate);
@@ -216,6 +348,7 @@ async function getActivityStats(connection) {
   const year = emptyDistanceStats();
   const allTime = emptyDistanceStats();
   let latestRun = null;
+  const qualifyingActivities = [];
 
   for (let page = 1; ; page += 1) {
     const activities = await stravaFetch(
@@ -242,6 +375,7 @@ async function getActivityStats(connection) {
         };
       }
 
+      qualifyingActivities.push(activity);
       daysWithRuns.add(day);
       addRunToStats(allTime, activity);
 
@@ -271,6 +405,7 @@ async function getActivityStats(connection) {
     streakDays,
     streakStartDate,
     latestRun,
+    profileStats: buildProfileStats(qualifyingActivities, streakStartDate),
     activityStats: {
       week,
       month,
