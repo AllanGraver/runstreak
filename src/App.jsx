@@ -89,7 +89,6 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
  <Fun Icon={Award} label="Tempo over tid" value={monthlyPace.length?formatPace(monthlyPace[monthlyPace.length-1].paceSecondsPerKm):"—"} note={monthlyPace.length?`Seneste måned · ${monthlyPace.length} måned${monthlyPace.length===1?"":"er"} registreret`:"Ingen månedsmålinger"} tone="green-tone"/>
  <Fun Icon={Clock3} label="Total tid i løbesko" value={profileValue(p=>formatWorkWeeks(p.totalElapsedSeconds))} note="Samlet aktivitetstid i streaken" tone="blue-tone"/>
  </div>
- {monthlyPace.length>0&&<p className="muted stats-note">{monthlyPace.map(item=>`${item.month}: ${formatPace(item.paceSecondsPerKm)}`).join(" · ")}</p>}
  </Card>
  <Card><h2>Gennemsnit pr. kvalificerende løb</h2><div className="stats-grid"><Stat value={allTime?formatPace(allTime.averagePaceSecondsPerKm):"—"} label="Tempo (bevægelsestid)"/><Stat value={allTime?formatKm(allTime.averageDistanceKm):"—"} label="Distance"/><Stat value={allTime?formatDuration(allTime.averageDurationSeconds):"—"} label="Tidsforbrug"/></div><p className="muted stats-note">Beregnet på alle Strava-løb på mindst 1,6 km. Tempo bruger bevægelsestid; tidsforbrug bruger samlet aktivitetstid.</p></Card>
  <Story milestoneData={milestoneData}/></div>}
