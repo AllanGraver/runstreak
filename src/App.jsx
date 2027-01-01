@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import "./strava.css";
 import { Home, Trophy, Users, User, Flame, Bell, MapPin, Heart, CheckCircle2, CalendarDays, Target, Clock3, Film, Globe2, Moon, Flag, Award, Link2, PartyPopper, RefreshCw } from "lucide-react";
@@ -95,6 +95,7 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
 export default function App(){
  const [tab,setTab]=useState("Feed"),[deviceId]=useState(getStravaDeviceId),[localData,setLocalData]=useState(readStravaData),[error,setError]=useState(""),[loading,setLoading]=useState(Boolean(STRAVA_API_URL));
  const connected=Boolean(localData.connected),streakDays=Number(localData.streakDays)||0,lastSync=localData.lastSync||null,athleteName=localData.athleteName||"din Strava-konto",latestRun=localData.latestRun||null,activityStats=localData.activityStats||null;
+ const profileSyncAttempted=useRef(false);
  const milestoneData=useMemo(()=>makeMilestones(streakDays,localData.streakStartDate),[streakDays,localData.streakStartDate]);
  const saveLocalData=updates=>{const next={...localData,...updates};try{localStorage.setItem(STRAVA_DATA_KEY,JSON.stringify(next));setLocalData(next)}catch{setError("Kunne ikke gemme Strava-data lokalt i denne browser.")}};
  const api=(path,options={})=>{const headers=new Headers(options.headers);headers.set("X-Device-ID",deviceId);return fetch(`${STRAVA_API_URL}${path}`,{...options,headers}).then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Strava-forbindelsen fejlede.");return data})};
@@ -108,8 +109,14 @@ export default function App(){
   initialize();
  },[]);
  const connect=()=>{if(!STRAVA_API_URL){setError("Strava-serveren er ikke konfigureret endnu.");return;}const url=new URL(`${STRAVA_API_URL}/auth/start`);url.searchParams.set("device",deviceId);window.location.assign(url.toString());};
- const disconnect=async()=>{setLoading(true);setError("");try{await api("/api/disconnect",{method:"POST"});saveLocalData({connected:false,lastSync:null,athleteName:null,latestRun:null,streakDays:0,streakStartDate:null,activityStats:null});}catch(reason){setError(reason.message);}finally{setLoading(false);}};
+ const disconnect=async()=>{setLoading(true);setError("");try{await api("/api/disconnect",{method:"POST"});profileSyncAttempted.current=false;saveLocalData({connected:false,lastSync:null,athleteName:null,latestRun:null,streakDays:0,streakStartDate:null,activityStats:null});}catch(reason){setError(reason.message);}finally{setLoading(false);}};
  const sync=async()=>{setLoading(true);setError("");try{saveSyncResult(await api("/api/sync"));}catch(reason){setError(reason.message);}finally{setLoading(false);}};
+ useEffect(()=>{
+  if(tab==="Profil" && connected && activityStats && !activityStats.profileStats && !profileSyncAttempted.current){
+   profileSyncAttempted.current=true;
+   sync();
+  }
+ },[tab,connected,activityStats]);
  const tabs=[["Feed",Home],["Milepæle",Trophy],["Community",Users],["Profil",User]];
  return <div className="app"><header className="desktop-header"><div className="header-inner"><Logo/><nav>{tabs.map(([n,I])=><button key={n} onClick={()=>setTab(n)} className={tab===n?"active":""}><I size={17}/>{n}</button>)}</nav><Bell/></div></header><main><div className="mobile-header"><Logo/><Bell/></div><AnimatePresence mode="wait"><motion.div key={tab} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}}>{tab==="Feed"&&<Feed goMilestones={()=>setTab("Milepæle")} {...{connected,lastSync,athleteName,latestRun,error,loading,streakDays,milestoneData,activityStats}} onConnect={connect} onDisconnect={disconnect} onSync={sync}/>} {tab==="Milepæle"&&<Milestones streakDays={streakDays} milestoneData={milestoneData}/>} {tab==="Community"&&<Community streakDays={streakDays} connected={connected} deviceId={deviceId}/>} {tab==="Profil"&&<Profile streakDays={streakDays} milestoneData={milestoneData} connected={connected} activityStats={activityStats}/>}</motion.div></AnimatePresence></main><nav className="mobile-nav">{tabs.map(([n,I])=><button key={n} onClick={()=>setTab(n)} className={tab===n?"active":""}><I size={21}/><span>{n}</span></button>)}</nav></div>;
 }
