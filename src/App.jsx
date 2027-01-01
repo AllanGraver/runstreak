@@ -80,9 +80,10 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
  <Fun Icon={CalendarDays} label="Længste ugedag i snit" value={profile?.longestAverageWeekday||"—"} note={profile?`${formatKm(profile.longestAverageWeekdayDistanceKm)} i gennemsnit`:"Ingen løbedata"} tone="rose-tone"/>
  <Fun Icon={Globe2} label="Ferie- og rejseløb" value={profile?`${profile.travelCities} byer`:"—"} note={profile?`${profile.travelCountries} lande registreret i Strava`:"Ingen lokationsdata registreret"} tone="blue-tone"/>
  </div></Card>
- <Card><h2>Udstyr, ruter & højde</h2><div className="fun-grid">
- <Fun Icon={RefreshCw} label="Vanedyr-faktoren" value={profile?`${profile.routeRepeatPercent}%`:"—"} note="Ture med den mest brugte Strava-rute" tone="green-tone"/>
- <Fun Icon={Flag} label="Højdemeter i alt" value={profile?`${Math.round(profile.elevationGainMeters).toLocaleString("da-DK")} m`:"—"} note={profile?`${(profile.elevationGainMeters/147).toFixed(1).replace(".",",")} × Himmelbjerget · ${(profile.elevationGainMeters/8848).toFixed(2).replace(".",",")} × Mount Everest`:"Højdemeter ikke registreret"} tone="orange-tone"/>
+ <Card><h2>Stigning & højdemeter</h2><div className="fun-grid">
+ <Fun Icon={Flag} label="Samlet stigning" value={profile?.elevationRunCount?`${Math.round(profile.elevationGainMeters).toLocaleString("da-DK")} m`:"—"} note={profile?.elevationRunCount?`${(profile.elevationGainMeters/147).toFixed(1).replace(".",",")} × Himmelbjerget · ${(profile.elevationGainMeters/8848).toFixed(2).replace(".",",")} × Mount Everest · ${profile.elevationRunCount} løb med højdedata`:"Ingen højdedata registreret"} tone="orange-tone"/>
+ <Fun Icon={Target} label="Gennemsnit pr. løb" value={profile?.elevationRunCount?`${Math.round(profile.averageElevationGainMeters).toLocaleString("da-DK")} m`:"—"} note="Gennemsnitlig samlet stigning pr. løb i streaken" tone="green-tone"/>
+ <Fun Icon={Award} label="Største stigning på ét løb" value={profile?.elevationRunCount?`${Math.round(profile.highestElevationGainMeters).toLocaleString("da-DK")} m`:"—"} note="Højeste registrerede stigning på én løbetur" tone="blue-tone"/>
  </div></Card>
  <Card><h2>Fysiologi & udvikling</h2><div className="fun-grid">
  <Fun Icon={Award} label="Samlet antal fodslag" value={formatFootsteps(profile?.totalSteps)} note={profile?.cadenceRunCount?`Estimat ud fra kadence × løbetid · ${profile.cadenceRunCount} løb med kadencedata`:"Ingen kadencedata registreret for løbene i streaken"} tone="rose-tone"/>
@@ -106,7 +107,7 @@ export default function App(){
   if(authError)setError(authError);
   if(params.has("strava")||authError){params.delete("strava");params.delete("strava_error");const query=params.toString();window.history.replaceState({},"",`${window.location.pathname}${query?`?${query}`:""}${window.location.hash}`);}
   if(!STRAVA_API_URL){setError("Strava-serveren er ikke konfigureret endnu.");setLoading(false);return;}
-  const initialize=async()=>{try{const status=await api("/api/status");if(status.connected){saveLocalData({connected:true});if(justConnected||!Object.prototype.hasOwnProperty.call(localData.activityStats?.profileStats||{},"totalSteps"))saveSyncResult(await api("/api/sync"));}else{saveLocalData({connected:false,activityStats:null});}}catch(reason){setError(reason.message);}finally{setLoading(false);}};
+  const initialize=async()=>{try{const status=await api("/api/status");if(status.connected){saveLocalData({connected:true});const profileStats=localData.activityStats?.profileStats;if(justConnected||!Object.prototype.hasOwnProperty.call(profileStats||{},"totalSteps")||!Object.prototype.hasOwnProperty.call(profileStats||{},"elevationRunCount"))saveSyncResult(await api("/api/sync"));}else{saveLocalData({connected:false,activityStats:null});}}catch(reason){setError(reason.message);}finally{setLoading(false);}};
   initialize();
  },[]);
  const connect=()=>{if(!STRAVA_API_URL){setError("Strava-serveren er ikke konfigureret endnu.");return;}const url=new URL(`${STRAVA_API_URL}/auth/start`);url.searchParams.set("device",deviceId);window.location.assign(url.toString());};

@@ -222,7 +222,9 @@ export function buildProfileStats(activities, streakStartDate) {
       longestDistanceKm: 0,
       shortestDistanceKm: 0,
       elevationGainMeters: 0,
-      routeRepeatPercent: 0,
+      averageElevationGainMeters: 0,
+      highestElevationGainMeters: 0,
+      elevationRunCount: 0,
       travelCities: 0,
       travelCountries: 0,
       longestAverageWeekday: null,
@@ -274,13 +276,10 @@ export function buildProfileStats(activities, streakStartDate) {
     : null;
 
   const distanceValues = streakActivities.map(activity => activity.distance);
-  const routeCounts = new Map();
-  for (const activity of streakActivities) {
-    const polyline = activity.map?.summary_polyline;
-    if (!polyline) continue;
-    routeCounts.set(polyline, (routeCounts.get(polyline) || 0) + 1);
-  }
-  const repeatedRoutes = [...routeCounts.values()].sort((a, b) => b - a)[0] || 0;
+  const elevationValues = streakActivities
+    .map(activity => activity.total_elevation_gain)
+    .filter(value => Number.isFinite(value) && value >= 0);
+  const elevationGainMeters = elevationValues.reduce((sum, value) => sum + value, 0);
 
   const cities = new Set(
     streakActivities.map(activity => activity.location_city).filter(Boolean)
@@ -341,13 +340,12 @@ export function buildProfileStats(activities, streakStartDate) {
     afternoonPercent: timedCount ? Math.round(afternoonCount / timedCount * 100) : 0,
     longestDistanceKm: distanceValues.length ? Math.max(...distanceValues) / 1000 : 0,
     shortestDistanceKm: distanceValues.length ? Math.min(...distanceValues) / 1000 : 0,
-    elevationGainMeters: streakActivities.reduce(
-      (sum, activity) => sum + (Number(activity.total_elevation_gain) || 0),
-      0
-    ),
-    routeRepeatPercent: repeatedRoutes
-      ? Math.round(repeatedRoutes / streakActivities.length * 100)
+    elevationGainMeters,
+    averageElevationGainMeters: elevationValues.length
+      ? elevationGainMeters / elevationValues.length
       : 0,
+    highestElevationGainMeters: elevationValues.length ? Math.max(...elevationValues) : 0,
+    elevationRunCount: elevationValues.length,
     travelCities: cities.size,
     travelCountries: countries.size,
     longestAverageWeekday: longestAverageWeekday
