@@ -5,7 +5,7 @@ import { Home, Trophy, Users, User, Flame, Bell, MapPin, Heart, CheckCircle2, Ca
 
 const ORANGE="#FC4C02", DAY=86400000;
 const STRAVA_API_URL=import.meta.env.VITE_STRAVA_API_URL?.replace(/\/$/, "");
-const STRAVA_DEVICE_KEY="runstreak.strava.device.v1", STRAVA_DATA_KEY="runstreak.strava.data.v1";
+const STRAVA_DEVICE_KEY="runstreak.strava.device.v1", STRAVA_DATA_KEY="runstreak.strava.data.v2";
 function getStravaDeviceId(){let id=localStorage.getItem(STRAVA_DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(STRAVA_DEVICE_KEY,id)}return id}
 function readStravaData(){try{return JSON.parse(localStorage.getItem(STRAVA_DATA_KEY)||"{}")}catch{return {}}}
 const athlete={name:"Allan Graver Christensen"};
