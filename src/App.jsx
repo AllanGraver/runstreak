@@ -76,7 +76,7 @@ function Profile({streakDays,milestoneData,connected,activityStats}){const total
  </div></Card>
  <Card><h2>De skæve & mentale tal</h2><div className="fun-grid">
  <Fun Icon={Target} label="Korteste / længste" value={profile?`${formatKm(profile.shortestDistanceKm)} / ${formatKm(profile.longestDistanceKm)}`:"—"} note="Korteste nødtur / længste tur" tone="orange-tone"/>
- <Fun Icon={Film} label="Mest stædige tur" value="Ikke verificerbart" note="Strava leverer ikke vejrhistorik" tone="rose-tone"/>
+ <Fun Icon={CalendarDays} label="Langeste ugedag i snit" value={profile?.longestAverageWeekday||"—"} note={profile?`${formatKm(profile.longestAverageWeekdayDistanceKm)} i gennemsnit`:"Ingen løbedata"} tone="rose-tone"/>
  <Fun Icon={Globe2} label="Ferie- og rejseløb" value={profile?`${profile.travelCities} byer`:"—"} note={profile?`${profile.travelCountries} lande registreret i Strava`:"Ingen lokationsdata registreret"} tone="blue-tone"/>
  </div></Card>
  <Card><h2>Udstyr, ruter & højde</h2><div className="fun-grid">

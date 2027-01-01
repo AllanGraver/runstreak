@@ -150,5 +150,7 @@ test("profile stats derive time, distance, elevation, route and travel data", ()
   assert.equal(stats.routeRepeatPercent, 100);
   assert.equal(stats.travelCities, 1);
   assert.equal(stats.travelCountries, 1);
+  assert.equal(stats.longestAverageWeekday, "Fredag");
+  assert.equal(stats.longestAverageWeekdayDistanceKm, 5);
   assert.equal(stats.totalElapsedSeconds, 2400);
 });

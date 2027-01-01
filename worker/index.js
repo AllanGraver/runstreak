@@ -225,6 +225,8 @@ export function buildProfileStats(activities, streakStartDate) {
       routeRepeatPercent: 0,
       travelCities: 0,
       travelCountries: 0,
+      longestAverageWeekday: null,
+      longestAverageWeekdayDistanceKm: 0,
       totalElapsedSeconds: 0,
       monthlyPace: []
     };
@@ -285,8 +287,17 @@ export function buildProfileStats(activities, streakStartDate) {
     streakActivities.map(activity => activity.location_country).filter(Boolean)
   );
   const monthStats = new Map();
+  const weekdayStats = new Map();
   for (const activity of streakActivities) {
     const month = activity.start_date_local?.slice(0, 7);
+    const date = activity.start_date_local?.slice(0, 10);
+    if (date && Number.isFinite(activity.distance) && activity.distance > 0) {
+      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+      const existing = weekdayStats.get(weekday) || { distanceKm: 0, runCount: 0 };
+      existing.distanceKm += activity.distance / 1000;
+      existing.runCount += 1;
+      weekdayStats.set(weekday, existing);
+    }
     if (!month || !Number.isFinite(activity.distance) || activity.distance <= 0) continue;
     const pace = activity.moving_time
       ? activity.moving_time / (activity.distance / 1000)
@@ -297,6 +308,14 @@ export function buildProfileStats(activities, streakStartDate) {
     existing.distanceKm += activity.distance / 1000;
     monthStats.set(month, existing);
   }
+  const weekdayNames = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
+  const longestAverageWeekday = [...weekdayStats]
+    .map(([weekday, values]) => ({
+      weekday,
+      averageDistanceKm: values.runCount ? values.distanceKm / values.runCount : 0
+    }))
+    .sort((a, b) => b.averageDistanceKm - a.averageDistanceKm ||
+      a.weekday - b.weekday)[0];
 
   const timedCount = morningCount + afternoonCount;
   return {
@@ -322,6 +341,12 @@ export function buildProfileStats(activities, streakStartDate) {
       : 0,
     travelCities: cities.size,
     travelCountries: countries.size,
+    longestAverageWeekday: longestAverageWeekday
+      ? weekdayNames[longestAverageWeekday.weekday]
+      : null,
+    longestAverageWeekdayDistanceKm: longestAverageWeekday
+      ? longestAverageWeekday.averageDistanceKm
+      : 0,
     totalElapsedSeconds: streakActivities.reduce(
       (sum, activity) => sum + (Number(activity.elapsed_time) || 0),
       0
